@@ -1,8 +1,8 @@
 import React from 'react';
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, isToday } from 'date-fns';
 import { getEventsForDate } from '../../utils/dataProcessor';
-import EventChip from './EventChip';
-import { DateTooltip, EventTooltip } from '../ui/tooltip';
+import { DateTooltip } from '../ui/tooltip';
+import TimeGrid from './TimeGrid';
 
 function WeekView({ 
   currentDate, 
@@ -89,7 +89,7 @@ function WeekView({
                       <div 
                         key={`${event.id}-${day.toISOString()}`}
                         className="text-xs p-1 rounded cursor-pointer hover:opacity-80"
-                        style={{ backgroundColor: event.color, color: 'white' }}
+                        style={{ backgroundColor: event.color, color: event.textColor || 'white' }}
                         onClick={handleClick}
                       >
                         {event.title}
@@ -110,95 +110,17 @@ function WeekView({
     );
   }
 
-  // Regular week view
+  // Regular week view: hourly time grid
   return (
-    <div className="h-full flex flex-col">
-      {/* Week day headers */}
-      <div className="grid grid-cols-7 border-b border-border">
-        {days.map((day) => {
-          const dayHeader = (
-            <div className="p-3 text-center border-r border-border last:border-r-0 cursor-pointer hover:bg-muted/30">
-              <div className="text-sm font-medium text-muted-foreground">
-                {format(day, 'EEE')}
-              </div>
-              <div className={`
-                text-lg font-semibold mt-1
-                ${isToday(day) ? 'text-blue-600 dark:text-blue-400' : ''}
-              `}>
-                {format(day, 'd')}
-              </div>
-            </div>
-          );
-
-          return settings.showDateTooltips ? (
-            <DateTooltip key={day.toISOString()} date={day} onDateClick={onDateClick}>
-              {dayHeader}
-            </DateTooltip>
-          ) : (
-            <div key={day.toISOString()} onClick={() => onDateClick && onDateClick(day)}>
-              {dayHeader}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Week grid */}
-      <div className="flex-1 grid grid-cols-7">
-        {days.map((day) => {
-          const dayEvents = getEventsForDate(events, day);
-
-          return (
-            <div
-              key={day.toISOString()}
-              className={`
-                border-r border-border p-2 min-h-full flex flex-col
-                ${isToday(day) ? 'bg-blue-50 dark:bg-blue-950/20' : ''}
-              `}
-            >
-              <div className="space-y-1 min-w-0">
-                {dayEvents.map((event) => {
-                  // Determine the appropriate click handler based on interaction mode
-                  const getEventClickHandler = () => {
-                    const mode = settings.eventInteractionMode || 'auto';
-                    if (mode === 'tooltip') {
-                      // Tooltip mode: only trigger Sigma actions, no modal
-                      return () => onEventClick && onEventClick(event.id, format(day, 'yyyy-MM-dd'));
-                    } else {
-                      // Modal, both, or auto modes: open modal
-                      return () => onEventModalOpen && onEventModalOpen(event);
-                    }
-                  };
-
-                  const eventChip = (
-                    <EventChip
-                      event={event}
-                      onClick={getEventClickHandler()}
-                      compact={false}
-                    />
-                  );
-
-                  // Respect interaction mode settings
-                  if (!settings.showEventTooltips || settings.eventInteractionMode === 'modal') {
-                    return <div key={`${event.id}-${day.toISOString()}`} className="min-w-0 w-full">{eventChip}</div>;
-                  }
-
-                  return (
-                    <EventTooltip 
-                      key={`${event.id}-${day.toISOString()}`} 
-                      event={event}
-                      delay={settings.tooltipDelay}
-                      triggerClassName="block w-full min-w-0"
-                    >
-                      {eventChip}
-                    </EventTooltip>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <TimeGrid
+      days={days}
+      events={events}
+      settings={settings}
+      viewKey="week"
+      onEventClick={onEventClick}
+      onEventModalOpen={onEventModalOpen}
+      onDateClick={onDateClick}
+    />
   );
 }
 
