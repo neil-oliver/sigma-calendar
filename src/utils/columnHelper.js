@@ -88,7 +88,28 @@ export function parseDate(dateValue) {
     return isNaN(dateValue.getTime()) ? null : dateValue;
   }
   
-  // If it's a string or number, try to parse it
+  // Sigma sends datetimes as epoch ms whose UTC components are the wall-clock
+  // time shown in Sigma. Rebuild that wall-clock time in local time so an
+  // 8:00 AM value displays as 8:00 AM regardless of the viewer's timezone.
+  if (typeof dateValue === 'number') {
+    const utc = new Date(dateValue);
+    if (isNaN(utc.getTime())) return null;
+    return new Date(
+      utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(),
+      utc.getUTCHours(), utc.getUTCMinutes(), utc.getUTCSeconds(), utc.getUTCMilliseconds()
+    );
+  }
+
+  // Date-only strings ('2026-12-15') parse as UTC midnight in JS; treat them
+  // as local midnight instead so they stay on the right day and read as all-day.
+  if (typeof dateValue === 'string') {
+    const dateOnly = dateValue.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) {
+      return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+    }
+  }
+
+  // Other strings (with time and/or explicit offset) parse as before
   const parsed = new Date(dateValue);
   return isNaN(parsed.getTime()) ? null : parsed;
 }
@@ -123,6 +144,19 @@ export function isValidDate(dateValue) {
 }
 
 /**
+ * Get event text color for a category: the custom entry's `text` value when
+ * customEventColors[category] is an object with one, otherwise white.
+ * @param {string} category - Event category
+ * @param {Object} colorSettings - Settings containing customEventColors
+ * @returns {string} - CSS color
+ */
+export function getEventTextColor(category, colorSettings = {}) {
+  const custom = category ? colorSettings.customEventColors?.[category] : null;
+  if (custom && typeof custom === 'object' && custom.text) return custom.text;
+  return 'white';
+}
+
+/**
  * Get event color based on category
  * @param {string} category - Event category
  * @param {Object} colorSettings - Color settings from configuration
@@ -131,10 +165,11 @@ export function isValidDate(dateValue) {
 export function getEventColor(category, colorSettings = {}) {
   if (!category) return '#3788d8'; // Default blue
   
-  // Check custom color mapping first
-  if (colorSettings.customEventColors && colorSettings.customEventColors[category]) {
-    return colorSettings.customEventColors[category];
-  }
+  // Check custom color mapping first. Entries may be a color string
+  // ('#A8E6CF') or an object ({ background: '#A8E6CF', text: '#1F4D3A' }).
+  const custom = colorSettings.customEventColors?.[category];
+  if (typeof custom === 'string' && custom) return custom;
+  if (custom && typeof custom === 'object' && custom.background) return custom.background;
   
   // Default color palette for categories
   const defaultColors = {

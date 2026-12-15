@@ -223,7 +223,7 @@ const EventTooltip = ({ event, children, placement = 'top', delay = 300, trigger
 };
 
 // Date Tooltip for empty dates
-const DateTooltip = ({ date, onDateClick, children }) => {
+const DateTooltip = ({ date, onDateClick, children, triggerClassName = '' }) => {
   const tooltipContent = (
     <div className="text-center">
       <div className="font-semibold mb-1">
@@ -236,7 +236,7 @@ const DateTooltip = ({ date, onDateClick, children }) => {
   );
 
   return (
-    <Tooltip content={tooltipContent} placement="top">
+    <Tooltip content={tooltipContent} placement="top" triggerClassName={triggerClassName}>
       <div 
         onClick={() => onDateClick && onDateClick(date)}
         className="cursor-pointer"

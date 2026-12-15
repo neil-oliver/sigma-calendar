@@ -5,9 +5,8 @@ function EventChip({ event, onClick, compact = false }) {
     <div
       className={`
         rounded px-2 py-1 text-xs cursor-pointer hover:opacity-80 truncate w-full
-        ${compact ? 'text-white' : 'text-white'}
       `}
-      style={{ backgroundColor: event.color }}
+      style={{ backgroundColor: event.color, color: event.textColor || 'white' }}
       onClick={() => onClick && onClick()}
     >
       {event.title}
